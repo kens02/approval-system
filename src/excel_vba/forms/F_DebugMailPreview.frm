@@ -52,12 +52,17 @@ Private Sub btnCopy_Click()
         "件名: " & Me.txtSubject.Text & vbCrLf & _
         String(40, "-") & vbCrLf & Me.txtBody.Text
 
-    On Error Resume Next
-    Dim html As Object                          ' htmlfile COM オブジェクト
-    Set html = CreateObject("htmlfile")
-    html.parentWindow.clipboardData.SetData "text", s
-    On Error GoTo 0
+    ' MSForms.DataObject 経由でコピー（IE 非依存・Windows 11 対応）
+    ' CLSID {1C3B4210-...} は MSForms.DataObject の ProgID 代替
+    On Error GoTo CopyFailed
+    Dim obj As Object
+    Set obj = CreateObject("new:{1C3B4210-F441-11CE-B9EA-00AA006B1A69}")
+    obj.SetText s
+    obj.PutInClipboard
     MsgBox "クリップボードにコピーしました", vbInformation
+    Exit Sub
+CopyFailed:
+    MsgBox "クリップボードへのコピーに失敗しました: " & Err.Description, vbExclamation
 End Sub
 
 '------------------------------------------------------------------------------
