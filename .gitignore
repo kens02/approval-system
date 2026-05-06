@@ -235,6 +235,7 @@ storybook-static/
 secrets.json
 appsettings.*.json
 !appsettings.json
+!appsettings.Development.json
 !appsettings.Development.json.example
 !appsettings.Production.json.example
 
