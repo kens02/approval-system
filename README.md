@@ -1,5 +1,7 @@
 # 承認決裁システム
 
+[![CI](https://github.com/kens02/approval-system/actions/workflows/ci.yml/badge.svg)](https://github.com/kens02/approval-system/actions/workflows/ci.yml)
+
 承認決裁ワークフロー（休暇申請ほか）のマルチテナント Web システム。
 
 - バックエンド: C# ASP.NET Core 7
