@@ -159,6 +159,58 @@ Public Sub ExportCsv()
 End Sub
 
 '------------------------------------------------------------------------------
+' プロシージャ: OpenApplicationCardNew
+' 機能       : 新規入力モードで F_ApplicationCard を開く
+' 備考       : 「カード入力で新規作成」ボタンに割り当て
+'------------------------------------------------------------------------------
+Public Sub OpenApplicationCardNew()
+    Dim f As Object
+    On Error GoTo Fallback
+    Set f = VBA.UserForms.Add("F_ApplicationCard")
+    Dim newId As String
+    newId = f.ShowNew()
+    Unload f
+    If Len(newId) > 0 Then
+        ' 申請リストを更新したい場合はここで再描画処理を呼ぶ
+    End If
+    Exit Sub
+Fallback:
+    MsgBox "カード入力フォーム（F_ApplicationCard）が読み込まれていません。" & vbCrLf & _
+           "VBE で UserForm をインポートしてください。", vbInformation
+End Sub
+
+'------------------------------------------------------------------------------
+' プロシージャ: OpenApplicationCardEdit
+' 機能       : 申請リストで選択中の draft / rejected 申請を編集モードで開く
+'------------------------------------------------------------------------------
+Public Sub OpenApplicationCardEdit()
+    Dim appId As String
+    appId = GetSelectedAppId()
+    If Len(appId) = 0 Then Exit Sub
+
+    Dim app As C_Application
+    Set app = M_Application.Load(appId)
+    If app Is Nothing Then
+        MsgBox "申請が見つかりません", vbExclamation
+        Exit Sub
+    End If
+    If app.Status <> "draft" And app.Status <> "rejected" Then
+        MsgBox "編集できるのは下書き／差し戻し中の申請のみです", vbExclamation
+        Exit Sub
+    End If
+
+    Dim f As Object
+    On Error GoTo Fallback
+    Set f = VBA.UserForms.Add("F_ApplicationCard")
+    f.ShowEdit appId
+    Unload f
+    Exit Sub
+Fallback:
+    MsgBox "カード入力フォーム（F_ApplicationCard）が読み込まれていません。" & vbCrLf & _
+           "VBE で UserForm をインポートしてください。", vbInformation
+End Sub
+
+'------------------------------------------------------------------------------
 ' プロシージャ: OpenAdminMenu
 ' 機能       : 環境設定者メニューを開く（環境設定パスワード認証必須）
 '------------------------------------------------------------------------------

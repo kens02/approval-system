@@ -31,6 +31,7 @@ src/excel_vba/
 ├ forms/                  UserForm (.frm)
 │  ├ F_PasswordPrompt.frm
 │  ├ F_DecisionDialog.frm
+│  ├ F_ApplicationCard.frm
 │  ├ F_AdminMenu.frm
 │  └ F_DebugMailPreview.frm
 └ tools/
@@ -71,6 +72,7 @@ src/excel_vba/
 |---|---|
 | `F_PasswordPrompt` | Label `lblCaption` / TextBox `txtPassword` / CommandButton `btnOk`(Default), `btnCancel`(Cancel) |
 | `F_DecisionDialog` | Label `lblTitle`/`lblAppNumber`/`lblApplicant`/`lblContent` / TextBox `txtComment`(Multiline) / CheckBox `chkProxy` / CommandButton `btnExecute`(Default), `btnCancel`(Cancel) |
+| `F_ApplicationCard` | ComboBox `cboApplicant`(2列・列幅`120;0`)/`cboTimeFrom`/`cboTimeTo` / Label `lblDept`/`lblTotalTime`/`lblRemaining` / OptionButton `optLeaveAnnual`/`optTakeHour`/`optTakeDay` / TextBox `txtDateFrom`/`txtDateTo`/`txtReason`(Multiline)/`txtRemarks`(Multiline) / CommandButton `btnDraft`/`btnSubmit`/`btnCancel`(Cancel) |
 | `F_AdminMenu` | CommandButton `btnUsers`/`btnRoutes`/`btnTemplates`/`btnBalances`/`btnGrantBatch`/`btnCarryOverBatch`/`btnChangeDecisionPwd`/`btnChangeAdminPwd`/`btnExportCsv`/`btnVerifyLog`/`btnForceUnlock`/`btnToggleDebug`/`btnClose` / Label `lblDebugStatus` |
 | `F_DebugMailPreview` | TextBox `txtTo`/`txtSubject`/`txtBody`(Multiline,Vertical scroll) / Label `lblFormat` / CommandButton `btnCopy`/`btnClose` |
 
@@ -164,6 +166,8 @@ log_id / application_id / event_type / to_email / subject / body_excerpt / sent_
 | 申請リスト | 取り消し | `M_Main.CancelSelected` |
 | 申請リスト | クローズ | `M_Main.CloseSelected` |
 | 申請リスト | 印刷 | `M_Main.PrintSelected` |
+| 定型用紙 | カード入力で新規作成 | `M_Main.OpenApplicationCardNew` |
+| 申請リスト | 編集（下書き/差戻） | `M_Main.OpenApplicationCardEdit` |
 | ダッシュボード | 環境設定メニュー | `M_Main.OpenAdminMenu` |
 
 ---
@@ -187,7 +191,6 @@ log_id / application_id / event_type / to_email / subject / body_excerpt / sent_
 ## 7. 既知の制約・残課題
 
 - UserForm のレイアウトは VBE 上で手動構築する必要あり（`.frx` 非提供）
-- `F_ApplicationCard`（カード入力フォーム）は設計書のみ・実装は後続
 - ダッシュボードシートの集計は別途数式設定が必要
 - メール送信は Outlook 自動化を前提（環境により CDO に切替）
 - 同時編集はロックファイルでのみ抑止（強制ではない）
