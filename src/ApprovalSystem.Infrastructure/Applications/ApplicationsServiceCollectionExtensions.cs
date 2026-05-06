@@ -11,6 +11,7 @@ public static class ApplicationsServiceCollectionExtensions
         services.AddScoped<IApprovalRouteResolver, ApprovalRouteResolver>();
         services.AddScoped<IApplicationService, ApplicationService>();
         services.AddScoped<ISubmitService, SubmitService>();
+        services.AddScoped<IWorkflowService, WorkflowService>();
         return services;
     }
 }

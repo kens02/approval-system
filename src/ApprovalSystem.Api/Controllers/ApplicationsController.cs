@@ -14,11 +14,16 @@ public class ApplicationsController : ControllerBase
 {
     private readonly IApplicationService _applications;
     private readonly ISubmitService _submit;
+    private readonly IWorkflowService _workflow;
 
-    public ApplicationsController(IApplicationService applications, ISubmitService submit)
+    public ApplicationsController(
+        IApplicationService applications,
+        ISubmitService submit,
+        IWorkflowService workflow)
     {
         _applications = applications;
         _submit = submit;
+        _workflow = workflow;
     }
 
     [HttpPost("leave")]
@@ -110,6 +115,62 @@ public class ApplicationsController : ControllerBase
         {
             var number = await _submit.SubmitAsync(id, ct);
             return Ok(new { data = new { applicationNumber = number, status = "in_progress" } });
+        }
+        catch (ApplicationServiceException ex)
+        {
+            return ToErrorResult(ex);
+        }
+    }
+
+    [HttpPost("{id:guid}/approve")]
+    public async Task<IActionResult> Approve(Guid id, [FromBody] DecisionCommentRequest? request, CancellationToken ct)
+    {
+        try
+        {
+            await _workflow.ApproveAsync(id, request?.Comment, ct);
+            return NoContent();
+        }
+        catch (ApplicationServiceException ex)
+        {
+            return ToErrorResult(ex);
+        }
+    }
+
+    [HttpPost("{id:guid}/reject")]
+    public async Task<IActionResult> Reject(Guid id, [FromBody] DecisionCommentRequest request, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _workflow.RejectAsync(id, request?.Comment ?? string.Empty, ct);
+            return Ok(new { data = new { newApplicationId = result.NewApplicationId, newApplicationNumber = result.NewApplicationNumber } });
+        }
+        catch (ApplicationServiceException ex)
+        {
+            return ToErrorResult(ex);
+        }
+    }
+
+    [HttpPost("{id:guid}/decide")]
+    public async Task<IActionResult> Decide(Guid id, [FromBody] DecisionCommentRequest? request, CancellationToken ct)
+    {
+        try
+        {
+            await _workflow.DecideAsync(id, request?.Comment, ct);
+            return NoContent();
+        }
+        catch (ApplicationServiceException ex)
+        {
+            return ToErrorResult(ex);
+        }
+    }
+
+    [HttpPost("{id:guid}/close")]
+    public async Task<IActionResult> Close(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _workflow.CloseAsync(id, ct);
+            return Ok(new { data = result });
         }
         catch (ApplicationServiceException ex)
         {
