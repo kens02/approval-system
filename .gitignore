@@ -230,6 +230,7 @@ storybook-static/
 !.env.example
 !.env.sample
 !.env.template
+!.env.local.example
 
 # ASP.NET Core ユーザーシークレット
 secrets.json
