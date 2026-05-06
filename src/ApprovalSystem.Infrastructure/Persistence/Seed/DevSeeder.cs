@@ -33,6 +33,15 @@ public static class DevSeeder
             IsActive = true,
         });
 
+        db.SystemSettings.Add(new SystemSettings
+        {
+            TenantId = tenantId,
+            MonthlyGrantDays = 2.00m,
+            MaxCarryoverDays = 30.00m,
+            WorkMinutesPerDay = 465,
+            FiscalYearStartMonth = 4,
+        });
+
         // システム管理者（tenant_id = null）
         db.Users.Add(new User
         {
@@ -47,7 +56,7 @@ public static class DevSeeder
         });
 
         // テナント所属の一般ユーザー
-        db.Users.Add(new User
+        var yamada = new User
         {
             TenantId = tenantId,
             NameLast = "山田",
@@ -58,10 +67,11 @@ public static class DevSeeder
             PasswordHash = hasher.Hash("Demo123!"),
             Roles = UserRole.Applicant | UserRole.Approver,
             IsActive = true,
-        });
+        };
+        db.Users.Add(yamada);
 
         // 時間管理者
-        db.Users.Add(new User
+        var suzuki = new User
         {
             TenantId = tenantId,
             NameLast = "鈴木",
@@ -72,6 +82,33 @@ public static class DevSeeder
             PasswordHash = hasher.Hash("Demo123!"),
             Roles = UserRole.Applicant | UserRole.Decider | UserRole.TimeManager,
             IsActive = true,
+        };
+        db.Users.Add(suzuki);
+
+        // 山田用の決裁ルート（鈴木が承認 → 鈴木が決裁）
+        var routeId = Guid.NewGuid();
+        db.ApprovalRoutes.Add(new ApprovalRoute
+        {
+            Id = routeId,
+            TenantId = tenantId,
+            Name = "営業部標準ルート",
+            ApplicantUserId = yamada.Id,
+        });
+        db.ApprovalRouteSteps.Add(new ApprovalRouteStep
+        {
+            TenantId = tenantId,
+            RouteId = routeId,
+            StepOrder = 1,
+            StepType = StepType.Approval,
+            AssigneeUserId = suzuki.Id,
+        });
+        db.ApprovalRouteSteps.Add(new ApprovalRouteStep
+        {
+            TenantId = tenantId,
+            RouteId = routeId,
+            StepOrder = 2,
+            StepType = StepType.Decision,
+            AssigneeUserId = suzuki.Id,
         });
 
         await db.SaveChangesAsync();

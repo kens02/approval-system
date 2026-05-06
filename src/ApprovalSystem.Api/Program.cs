@@ -1,6 +1,7 @@
 using System.Text;
 using ApprovalSystem.Api.Tenancy;
 using ApprovalSystem.Application.Abstractions;
+using ApprovalSystem.Infrastructure.Applications;
 using ApprovalSystem.Infrastructure.Auth;
 using ApprovalSystem.Infrastructure.Persistence;
 using ApprovalSystem.Infrastructure.Persistence.Seed;
@@ -9,7 +10,11 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(
+        new System.Text.Json.Serialization.JsonStringEnumConverter());
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -17,6 +22,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantContext, HttpContextTenantContext>();
 builder.Services.AddApprovalDbContext(builder.Configuration);
 builder.Services.AddApprovalAuth(builder.Configuration);
+builder.Services.AddApprovalApplications();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException("Missing Jwt configuration section.");
@@ -25,6 +31,7 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
