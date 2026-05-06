@@ -1,7 +1,14 @@
+using ApprovalSystem.Api.Tenancy;
+using ApprovalSystem.Application.Abstractions;
+using ApprovalSystem.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddScoped<ITenantContext, StaticTenantContext>();
+builder.Services.AddApprovalDbContext(builder.Configuration);
 
 builder.Services.AddCors(options =>
 {
