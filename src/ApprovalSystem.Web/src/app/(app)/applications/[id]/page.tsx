@@ -130,7 +130,22 @@ export default function ApplicationDetailPage() {
 
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-xl font-semibold">{detail.applicationNumber || "(未採番)"}</h2>
-        <StatusBadge status={detail.status} />
+        <div className="flex items-center gap-3">
+          <button
+            onClick={async () => {
+              try {
+                const { downloadFormPdf } = await import("@/lib/api/print");
+                await downloadFormPdf(params.id);
+              } catch (e) {
+                toast.show((e as Error).message, "error");
+              }
+            }}
+            className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-100"
+          >
+            印刷 (PDF)
+          </button>
+          <StatusBadge status={detail.status} />
+        </div>
       </div>
       <p className="text-sm text-gray-600 mb-4">現在ステップ: {detail.currentStepOrder || "-"}</p>
 

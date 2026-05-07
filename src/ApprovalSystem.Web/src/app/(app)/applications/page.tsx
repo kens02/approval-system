@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { listApplications } from "@/lib/api/applications";
+import { downloadListPdf } from "@/lib/api/print";
 import { ApplicationListItem, ApplicationStatus } from "@/lib/api/types";
+import { useToast } from "@/components/Toast";
 
 const statusOptions: { value: ApplicationStatus | "all"; label: string }[] = [
   { value: "all", label: "すべて" },
@@ -18,12 +20,28 @@ const statusOptions: { value: ApplicationStatus | "all"; label: string }[] = [
 const PAGE_SIZE = 20;
 
 export default function ApplicationsListPage() {
+  const toast = useToast();
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "all">("all");
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<ApplicationListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
+
+  async function handlePrintList() {
+    setPrinting(true);
+    try {
+      await downloadListPdf({
+        period: "fiscal",
+        status: statusFilter === "all" ? undefined : statusFilter,
+      });
+    } catch (e) {
+      toast.show((e as Error).message, "error");
+    } finally {
+      setPrinting(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +83,13 @@ export default function ApplicationsListPage() {
           >
             + 新規申請
           </Link>
+          <button
+            onClick={() => void handlePrintList()}
+            disabled={printing}
+            className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-50"
+          >
+            {printing ? "出力中..." : "印刷 (PDF)"}
+          </button>
           <label className="text-gray-700">ステータス:</label>
           <select
             value={statusFilter}
