@@ -60,7 +60,8 @@ public class ApplicationServiceTests
         ctx.CurrentUserId = applicant.Id;
 
         var routeResolver = new ApprovalRouteResolver(db);
-        var service = new ApplicationService(db, ctx, routeResolver);
+        var notifier = new ApprovalSystem.UnitTests.Notifications.CapturingNotificationDispatcher();
+        var service = new ApplicationService(db, ctx, routeResolver, notifier);
         return new Fixture(db, ctx, tenantId, applicant.Id, approver.Id, service);
     }
 

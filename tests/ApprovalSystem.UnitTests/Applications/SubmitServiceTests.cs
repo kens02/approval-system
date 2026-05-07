@@ -56,7 +56,8 @@ public class SubmitServiceTests
 
         var numberGen = new ApplicationNumberGenerator(db);
         var routeResolver = new ApprovalRouteResolver(db);
-        var service = new SubmitService(db, ctx, numberGen, routeResolver);
+        var notifier = new ApprovalSystem.UnitTests.Notifications.CapturingNotificationDispatcher();
+        var service = new SubmitService(db, ctx, numberGen, routeResolver, notifier);
         return new Fixture(db, ctx, tenantId, applicant.Id, service);
     }
 
