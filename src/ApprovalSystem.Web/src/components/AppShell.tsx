@@ -15,6 +15,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/", label: "ダッシュボード" },
     { href: "/applications", label: "申請一覧" },
     { href: "/balance", label: "残日数" },
+    { href: "/statistics", label: "統計" },
     ...(isAdmin ? [{ href: "/admin/users", label: "管理" }] : []),
   ];
 
