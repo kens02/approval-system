@@ -85,7 +85,8 @@ public class WorkflowServiceTests
         ctx.CurrentUserId = approver.Id;
 
         var resolver = new ApprovalRouteResolver(db);
-        var service = new WorkflowService(db, ctx, resolver);
+        var notifier = new ApprovalSystem.UnitTests.Notifications.CapturingNotificationDispatcher();
+        var service = new WorkflowService(db, ctx, resolver, notifier);
         return new Fixture(db, ctx, tenantId, applicant.Id, approver.Id, decider.Id, timeManager.Id, service, app.Id);
     }
 

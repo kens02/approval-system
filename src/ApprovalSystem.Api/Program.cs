@@ -5,6 +5,7 @@ using ApprovalSystem.Infrastructure.Applications;
 using ApprovalSystem.Infrastructure.Auth;
 using ApprovalSystem.Infrastructure.LeaveBalances;
 using ApprovalSystem.Infrastructure.Masters;
+using ApprovalSystem.Infrastructure.Notifications;
 using ApprovalSystem.Infrastructure.Persistence;
 using ApprovalSystem.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -27,6 +28,7 @@ builder.Services.AddApprovalAuth(builder.Configuration);
 builder.Services.AddApprovalApplications();
 builder.Services.AddLeaveBalances();
 builder.Services.AddMasters();
+builder.Services.AddNotifications(builder.Configuration);
 
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException("Missing Jwt configuration section.");

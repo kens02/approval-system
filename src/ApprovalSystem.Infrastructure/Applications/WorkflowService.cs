@@ -2,6 +2,7 @@ using ApprovalSystem.Application.Abstractions;
 using ApprovalSystem.Application.Applications.Dtos;
 using ApprovalSystem.Application.Applications.Errors;
 using ApprovalSystem.Application.Applications.Services;
+using ApprovalSystem.Application.Notifications;
 using ApprovalSystem.Domain.Entities;
 using ApprovalSystem.Domain.Enums;
 using ApprovalSystem.Infrastructure.Persistence;
@@ -15,12 +16,18 @@ public class WorkflowService : IWorkflowService
     private readonly ApprovalDbContext _db;
     private readonly ITenantContext _tenant;
     private readonly IApprovalRouteResolver _routeResolver;
+    private readonly INotificationDispatcher _notifier;
 
-    public WorkflowService(ApprovalDbContext db, ITenantContext tenant, IApprovalRouteResolver routeResolver)
+    public WorkflowService(
+        ApprovalDbContext db,
+        ITenantContext tenant,
+        IApprovalRouteResolver routeResolver,
+        INotificationDispatcher notifier)
     {
         _db = db;
         _tenant = tenant;
         _routeResolver = routeResolver;
+        _notifier = notifier;
     }
 
     public async Task ApproveAsync(Guid applicationId, string? comment, CancellationToken ct = default)
@@ -49,6 +56,11 @@ public class WorkflowService : IWorkflowService
         // 念のため status を在庫しない（仕様上は最終 Decision が必須）
 
         await _db.SaveChangesAsync(ct);
+
+        if (next is not null)
+        {
+            await _notifier.DispatchAsync(EventType.StepApproved, app.Id, comment, ct);
+        }
     }
 
     public async Task<RejectResponse> RejectAsync(Guid applicationId, string comment, CancellationToken ct = default)
@@ -101,6 +113,7 @@ public class WorkflowService : IWorkflowService
         }
 
         await _db.SaveChangesAsync(ct);
+        await _notifier.DispatchAsync(EventType.Rejected, app.Id, comment, ct);
         return new RejectResponse(newApp.Id, newApp.ApplicationNumber);
     }
 
@@ -121,6 +134,7 @@ public class WorkflowService : IWorkflowService
         app.DecidedAt = now;
 
         await _db.SaveChangesAsync(ct);
+        await _notifier.DispatchAsync(EventType.Decided, app.Id, comment, ct);
     }
 
     public async Task<CloseResponse> CloseAsync(Guid applicationId, CancellationToken ct = default)
@@ -166,6 +180,7 @@ public class WorkflowService : IWorkflowService
         });
 
         await _db.SaveChangesAsync(ct);
+        await _notifier.DispatchAsync(EventType.Closed, app.Id, ct: ct);
         return new CloseResponse(app.Id, app.Status.ToString(), now);
     }
 

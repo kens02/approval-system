@@ -3,6 +3,7 @@ using ApprovalSystem.Application.Applications.Dtos;
 using ApprovalSystem.Application.Applications.Errors;
 using ApprovalSystem.Application.Applications.Services;
 using ApprovalSystem.Application.Applications.Validation;
+using ApprovalSystem.Application.Notifications;
 using ApprovalSystem.Domain.Entities;
 using ApprovalSystem.Domain.Enums;
 using ApprovalSystem.Infrastructure.Persistence;
@@ -16,12 +17,18 @@ public class ApplicationService : IApplicationService
     private readonly ApprovalDbContext _db;
     private readonly ITenantContext _tenant;
     private readonly IApprovalRouteResolver _routeResolver;
+    private readonly INotificationDispatcher _notifier;
 
-    public ApplicationService(ApprovalDbContext db, ITenantContext tenant, IApprovalRouteResolver routeResolver)
+    public ApplicationService(
+        ApprovalDbContext db,
+        ITenantContext tenant,
+        IApprovalRouteResolver routeResolver,
+        INotificationDispatcher notifier)
     {
         _db = db;
         _tenant = tenant;
         _routeResolver = routeResolver;
+        _notifier = notifier;
     }
 
     public async Task<Guid> CreateLeaveAsync(CreateLeaveApplicationRequest request, CancellationToken ct = default)
@@ -123,9 +130,16 @@ public class ApplicationService : IApplicationService
                 $"Application in status '{app.Status}' cannot be cancelled.");
         }
 
+        var wasInProgress = app.Status == ApplicationStatus.InProgress;
         app.Status = ApplicationStatus.Cancelled;
         app.IsDeleted = true;
         await _db.SaveChangesAsync(ct);
+
+        // draft の取消は通知不要。in_progress 中の取消のみ通知（関与済み + TimeManager）
+        if (wasInProgress)
+        {
+            await _notifier.DispatchAsync(EventType.Cancelled, app.Id, ct: ct);
+        }
     }
 
     public async Task<ApplicationDetail> GetAsync(Guid id, CancellationToken ct = default)

@@ -1,6 +1,7 @@
 using ApprovalSystem.Application.Abstractions;
 using ApprovalSystem.Application.Applications.Errors;
 using ApprovalSystem.Application.Applications.Services;
+using ApprovalSystem.Application.Notifications;
 using ApprovalSystem.Domain.Enums;
 using ApprovalSystem.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -13,17 +14,20 @@ public class SubmitService : ISubmitService
     private readonly ITenantContext _tenant;
     private readonly IApplicationNumberGenerator _numberGenerator;
     private readonly IApprovalRouteResolver _routeResolver;
+    private readonly INotificationDispatcher _notifier;
 
     public SubmitService(
         ApprovalDbContext db,
         ITenantContext tenant,
         IApplicationNumberGenerator numberGenerator,
-        IApprovalRouteResolver routeResolver)
+        IApprovalRouteResolver routeResolver,
+        INotificationDispatcher notifier)
     {
         _db = db;
         _tenant = tenant;
         _numberGenerator = numberGenerator;
         _routeResolver = routeResolver;
+        _notifier = notifier;
     }
 
     public async Task<string> SubmitAsync(Guid id, CancellationToken ct = default)
@@ -63,7 +67,9 @@ public class SubmitService : ISubmitService
         app.CurrentStepOrder = route.Steps[0].StepOrder;
         app.SubmittedAt = now;
 
+
         await _db.SaveChangesAsync(ct);
+        await _notifier.DispatchAsync(EventType.Submitted, app.Id, ct: ct);
         return app.ApplicationNumber;
     }
 }
