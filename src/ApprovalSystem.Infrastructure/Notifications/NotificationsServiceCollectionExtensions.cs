@@ -1,4 +1,5 @@
 using ApprovalSystem.Application.Notifications;
+using ApprovalSystem.Application.Notifications.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +16,8 @@ public static class NotificationsServiceCollectionExtensions
         services.AddSingleton<IEmailQueue>(sp => sp.GetRequiredService<ChannelEmailQueue>());
 
         services.AddSingleton<ScribanTemplateRenderer>();
+        services.AddScoped<IEmailRenderer, EmailRenderer>();
+        services.AddScoped<IEmailLogService, EmailLogService>();
 
         // Mail.Host が設定されていれば SMTP、なければ Dev sender
         var host = configuration[$"{MailOptions.SectionName}:Host"];
