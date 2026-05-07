@@ -8,10 +8,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
 
+  const isAdmin =
+    !!user && (user.roles.includes("TimeManager") || user.isSystemAdmin);
+
   const navItems = [
     { href: "/", label: "ダッシュボード" },
     { href: "/applications", label: "申請一覧" },
     { href: "/balance", label: "残日数" },
+    ...(isAdmin ? [{ href: "/admin/users", label: "管理" }] : []),
   ];
 
   return (
@@ -34,7 +38,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="w-48 py-6 pr-6">
           <ul className="space-y-1">
             {navItems.map((item) => {
-              const active = pathname === item.href;
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname?.startsWith(item.href);
               return (
                 <li key={item.href}>
                   <Link
