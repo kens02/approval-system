@@ -6,8 +6,9 @@ import { AdminGuard } from "@/components/AdminGuard";
 
 const tabs = [
   { href: "/admin/users", label: "ユーザー" },
+  { href: "/admin/routes", label: "決裁ルート" },
+  { href: "/admin/email-templates", label: "メールテンプレート" },
   { href: "/admin/system-settings", label: "システム設定" },
-  // Phase2 で追加: 決裁ルート / メールテンプレート
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -9,6 +9,8 @@ public static class MastersServiceCollectionExtensions
     {
         services.AddScoped<IUserAdminService, UserAdminService>();
         services.AddScoped<ISystemSettingsService, SystemSettingsService>();
+        services.AddScoped<IApprovalRouteAdminService, ApprovalRouteAdminService>();
+        services.AddScoped<IEmailTemplateAdminService, EmailTemplateAdminService>();
         return services;
     }
 }
