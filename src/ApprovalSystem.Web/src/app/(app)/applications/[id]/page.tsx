@@ -1,31 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { getApplication } from "@/lib/api/applications";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import {
+  approveApplication,
+  cancelApplication,
+  closeApplication,
+  decideApplication,
+  getApplication,
+  rejectApplication,
+  submitApplication,
+} from "@/lib/api/applications";
 import { ApplicationDetail } from "@/lib/api/types";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { CommentDialog } from "@/components/CommentDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useToast } from "@/components/Toast";
+
+type DialogState =
+  | { kind: "none" }
+  | { kind: "approve" }
+  | { kind: "reject" }
+  | { kind: "decide" }
+  | { kind: "cancel" }
+  | { kind: "close" };
 
 export default function ApplicationDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const toast = useToast();
+  const { user } = useAuth();
   const [detail, setDetail] = useState<ApplicationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DialogState>({ kind: "none" });
+
+  const reload = useCallback(async () => {
+    try {
+      const res = await getApplication(params.id);
+      setDetail(res);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [params.id]);
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const res = await getApplication(params.id);
-        if (!cancelled) setDetail(res);
-      } catch (e) {
-        if (!cancelled) setError((e as Error).message);
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [params.id]);
+    reload();
+  }, [reload]);
 
   if (error) {
     return (
@@ -37,9 +58,67 @@ export default function ApplicationDetailPage() {
       </div>
     );
   }
-  if (!detail) {
+  if (!detail || !user) {
     return <div className="px-6 text-sm text-gray-500">読み込み中...</div>;
   }
+
+  const isApplicant = user.id === detail.applicant.id;
+  const currentStep = detail.route.find((s) => s.stepOrder === detail.currentStepOrder);
+  const isCurrentAssignee = currentStep?.assignee.id === user.id;
+  const hasRole = (r: string) => user.roles.includes(r) || user.isSystemAdmin;
+  const canActOnStep = isCurrentAssignee || hasRole("TimeManager");
+
+  const handlers = {
+    approve: async (comment: string) => {
+      await approveApplication(params.id, comment);
+      toast.show("承認しました", "success");
+      setDialog({ kind: "none" });
+      await reload();
+    },
+    reject: async (comment: string) => {
+      const result = await rejectApplication(params.id, comment);
+      toast.show("差し戻しました（新申請を作成）", "success");
+      setDialog({ kind: "none" });
+      router.push(`/applications/${result.newApplicationId}`);
+    },
+    decide: async (comment: string) => {
+      await decideApplication(params.id, comment);
+      toast.show("決裁しました", "success");
+      setDialog({ kind: "none" });
+      await reload();
+    },
+    submit: async () => {
+      try {
+        const result = await submitApplication(params.id);
+        toast.show(`提出しました（${result.applicationNumber}）`, "success");
+        await reload();
+      } catch (e) {
+        toast.show((e as Error).message, "error");
+      }
+    },
+    cancelApp: async () => {
+      try {
+        await cancelApplication(params.id);
+        toast.show("取消しました", "success");
+        setDialog({ kind: "none" });
+        router.push("/applications");
+      } catch (e) {
+        toast.show((e as Error).message, "error");
+        setDialog({ kind: "none" });
+      }
+    },
+    close: async () => {
+      try {
+        await closeApplication(params.id);
+        toast.show("クローズしました", "success");
+        setDialog({ kind: "none" });
+        await reload();
+      } catch (e) {
+        toast.show((e as Error).message, "error");
+        setDialog({ kind: "none" });
+      }
+    },
+  };
 
   return (
     <div className="px-6">
@@ -49,10 +128,26 @@ export default function ApplicationDetailPage() {
         </Link>
       </div>
 
-      <h2 className="text-xl font-semibold mb-1">
-        {detail.applicationNumber || "(未採番)"}
-      </h2>
-      <p className="text-sm text-gray-600 mb-6">ステータス: {detail.status}</p>
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-xl font-semibold">{detail.applicationNumber || "(未採番)"}</h2>
+        <StatusBadge status={detail.status} />
+      </div>
+      <p className="text-sm text-gray-600 mb-4">現在ステップ: {detail.currentStepOrder || "-"}</p>
+
+      <ActionBar
+        detail={detail}
+        isApplicant={isApplicant}
+        canActOnStep={canActOnStep}
+        currentStepType={currentStep?.stepType}
+        canClose={hasRole("TimeManager")}
+        onSubmit={handlers.submit}
+        onEdit={() => router.push(`/applications/${params.id}/edit`)}
+        onCancel={() => setDialog({ kind: "cancel" })}
+        onApprove={() => setDialog({ kind: "approve" })}
+        onReject={() => setDialog({ kind: "reject" })}
+        onDecide={() => setDialog({ kind: "decide" })}
+        onClose={() => setDialog({ kind: "close" })}
+      />
 
       <Section title="申請者">
         <Field label="氏名" value={detail.applicant.displayName} />
@@ -140,6 +235,137 @@ export default function ApplicationDetailPage() {
           </ul>
         )}
       </Section>
+
+      <CommentDialog
+        open={dialog.kind === "approve"}
+        title="承認"
+        submitLabel="承認する"
+        onCancel={() => setDialog({ kind: "none" })}
+        onSubmit={handlers.approve}
+      />
+      <CommentDialog
+        open={dialog.kind === "reject"}
+        title="差し戻し"
+        submitLabel="差し戻す"
+        commentRequired
+        onCancel={() => setDialog({ kind: "none" })}
+        onSubmit={handlers.reject}
+      />
+      <CommentDialog
+        open={dialog.kind === "decide"}
+        title="決裁"
+        submitLabel="決裁する"
+        onCancel={() => setDialog({ kind: "none" })}
+        onSubmit={handlers.decide}
+      />
+      <ConfirmDialog
+        open={dialog.kind === "cancel"}
+        title="申請の取消"
+        message="この申請を取消します。よろしいですか？"
+        confirmLabel="取消する"
+        destructive
+        onCancel={() => setDialog({ kind: "none" })}
+        onConfirm={handlers.cancelApp}
+      />
+      <ConfirmDialog
+        open={dialog.kind === "close"}
+        title="クローズ"
+        message="この申請をクローズします。よろしいですか？"
+        confirmLabel="クローズ"
+        onCancel={() => setDialog({ kind: "none" })}
+        onConfirm={handlers.close}
+      />
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const cls =
+    status === "Closed"
+      ? "bg-gray-200 text-gray-700"
+      : status === "Decided"
+      ? "bg-green-100 text-green-700"
+      : status === "InProgress"
+      ? "bg-blue-100 text-blue-700"
+      : status === "Rejected"
+      ? "bg-red-100 text-red-700"
+      : status === "Cancelled"
+      ? "bg-gray-200 text-gray-500 line-through"
+      : "bg-yellow-100 text-yellow-800";
+  return <span className={`px-2 py-1 rounded text-xs ${cls}`}>{status}</span>;
+}
+
+interface ActionBarProps {
+  detail: ApplicationDetail;
+  isApplicant: boolean;
+  canActOnStep: boolean;
+  currentStepType?: string;
+  canClose: boolean;
+  onSubmit: () => void | Promise<void>;
+  onEdit: () => void;
+  onCancel: () => void;
+  onApprove: () => void;
+  onReject: () => void;
+  onDecide: () => void;
+  onClose: () => void;
+}
+
+function ActionBar({
+  detail,
+  isApplicant,
+  canActOnStep,
+  currentStepType,
+  canClose,
+  onSubmit,
+  onEdit,
+  onCancel,
+  onApprove,
+  onReject,
+  onDecide,
+  onClose,
+}: ActionBarProps) {
+  const buttons: { label: string; onClick: () => void; primary?: boolean; destructive?: boolean }[] = [];
+
+  if (detail.status === "Draft" && isApplicant) {
+    buttons.push({ label: "編集", onClick: onEdit });
+    buttons.push({ label: "提出", onClick: onSubmit, primary: true });
+    buttons.push({ label: "取消", onClick: onCancel, destructive: true });
+  } else if (detail.status === "Rejected" && isApplicant) {
+    buttons.push({ label: "編集して再提出", onClick: onEdit });
+  } else if (detail.status === "InProgress" && canActOnStep) {
+    if (currentStepType === "Decision") {
+      buttons.push({ label: "決裁", onClick: onDecide, primary: true });
+    } else {
+      buttons.push({ label: "承認", onClick: onApprove, primary: true });
+    }
+    buttons.push({ label: "差し戻し", onClick: onReject, destructive: true });
+  } else if (detail.status === "InProgress" && isApplicant) {
+    buttons.push({ label: "取消", onClick: onCancel, destructive: true });
+  }
+
+  if (detail.status === "Decided" && canClose) {
+    buttons.push({ label: "クローズ", onClick: onClose, primary: true });
+  }
+
+  if (buttons.length === 0) return null;
+
+  return (
+    <div className="flex gap-2 mb-6">
+      {buttons.map((b) => (
+        <button
+          key={b.label}
+          onClick={() => void b.onClick()}
+          className={`px-4 py-2 text-sm rounded ${
+            b.primary
+              ? "bg-gray-900 text-white hover:bg-gray-800"
+              : b.destructive
+              ? "border border-red-300 text-red-700 hover:bg-red-50"
+              : "border border-gray-300 hover:bg-gray-100"
+          }`}
+        >
+          {b.label}
+        </button>
+      ))}
     </div>
   );
 }

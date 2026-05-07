@@ -58,7 +58,13 @@ export default function ApplicationsListPage() {
     <div className="px-6">
       <div className="flex items-end justify-between mb-4">
         <h2 className="text-xl font-semibold">申請一覧</h2>
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-3 text-sm">
+          <Link
+            href="/applications/new"
+            className="px-3 py-1 bg-gray-900 text-white rounded hover:bg-gray-800"
+          >
+            + 新規申請
+          </Link>
           <label className="text-gray-700">ステータス:</label>
           <select
             value={statusFilter}

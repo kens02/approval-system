@@ -53,11 +53,20 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
-      <p className="mt-6 text-sm">
-        <Link href="/applications" className="text-blue-700 hover:underline">
-          申請一覧を開く →
+      <div className="mt-6 flex gap-3">
+        <Link
+          href="/applications/new"
+          className="px-4 py-2 text-sm bg-gray-900 text-white rounded hover:bg-gray-800"
+        >
+          + 新規申請
         </Link>
-      </p>
+        <Link
+          href="/applications"
+          className="px-4 py-2 text-sm border border-gray-300 rounded hover:bg-gray-100"
+        >
+          申請一覧を開く
+        </Link>
+      </div>
     </div>
   );
 }
