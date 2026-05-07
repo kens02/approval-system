@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminGuard } from "@/components/AdminGuard";
+import { useAuth } from "@/lib/auth/AuthContext";
 
-const tabs = [
+const baseTabs = [
   { href: "/admin/users", label: "ユーザー" },
   { href: "/admin/routes", label: "決裁ルート" },
   { href: "/admin/email-templates", label: "メールテンプレート" },
@@ -12,8 +13,13 @@ const tabs = [
   { href: "/admin/system-settings", label: "システム設定" },
 ];
 
+const sysAdminTab = { href: "/admin/tenants", label: "テナント" };
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const tabs = user?.isSystemAdmin ? [...baseTabs, sysAdminTab] : baseTabs;
+
   return (
     <AdminGuard>
       <div className="px-6">

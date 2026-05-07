@@ -10,6 +10,7 @@ using ApprovalSystem.Infrastructure.Persistence;
 using ApprovalSystem.Infrastructure.Persistence.Seed;
 using ApprovalSystem.Infrastructure.Printing;
 using ApprovalSystem.Infrastructure.Statistics;
+using ApprovalSystem.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -33,6 +34,7 @@ builder.Services.AddMasters();
 builder.Services.AddNotifications(builder.Configuration);
 builder.Services.AddStatistics();
 builder.Services.AddPrinting();
+builder.Services.AddTenants();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException("Missing Jwt configuration section.");
