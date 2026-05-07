@@ -11,6 +11,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/", label: "ダッシュボード" },
     { href: "/applications", label: "申請一覧" },
+    { href: "/balance", label: "残日数" },
   ];
 
   return (
