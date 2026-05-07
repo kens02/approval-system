@@ -12,13 +12,13 @@ public class EmailNotificationDispatcher : INotificationDispatcher
 {
     private readonly ApprovalDbContext _db;
     private readonly IEmailQueue _queue;
-    private readonly ScribanTemplateRenderer _renderer;
+    private readonly IEmailRenderer _renderer;
     private readonly ILogger<EmailNotificationDispatcher> _logger;
 
     public EmailNotificationDispatcher(
         ApprovalDbContext db,
         IEmailQueue queue,
-        ScribanTemplateRenderer renderer,
+        IEmailRenderer renderer,
         ILogger<EmailNotificationDispatcher> logger)
     {
         _db = db;
@@ -43,14 +43,8 @@ public class EmailNotificationDispatcher : INotificationDispatcher
                 return;
             }
 
-            var leave = await _db.LeaveApplications.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(l => l.ApplicationId == applicationId, ct);
-
             var applicant = await _db.Users.IgnoreQueryFilters()
                 .FirstOrDefaultAsync(u => u.Id == app.ApplicantUserId, ct);
-
-            var tenant = await _db.Tenants.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(t => t.Id == app.TenantId, ct);
 
             var route = await _db.ApprovalRoutes.IgnoreQueryFilters()
                 .FirstOrDefaultAsync(r => r.TenantId == app.TenantId && r.ApplicantUserId == app.ApplicantUserId, ct);
@@ -65,28 +59,18 @@ public class EmailNotificationDispatcher : INotificationDispatcher
             var recipients = await ResolveRecipientsAsync(eventType, app, applicant, steps, ct);
             if (recipients.Count == 0) return;
 
-            var template = await ResolveTemplateAsync(app.TenantId, route?.Id, eventType, ct);
-            var variables = BuildVariables(eventType, app, leave, applicant, tenant, comment);
-
-            var subject = _renderer.Render(template.Subject, variables);
-            var body = _renderer.Render(template.Body, variables);
-
             foreach (var to in recipients.Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                await _queue.EnqueueAsync(new EmailMessage(
-                    TenantId: app.TenantId,
-                    ApplicationId: app.Id,
-                    EventType: eventType,
-                    ToEmail: to,
-                    Subject: subject,
-                    Body: body,
-                    IsHtml: template.IsHtml), ct);
+                var msg = await _renderer.BuildAsync(app.TenantId, app.Id, eventType, to, comment, ct);
+                if (msg is not null)
+                {
+                    await _queue.EnqueueAsync(msg, ct);
+                }
             }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "DispatchAsync failed for {Event} {AppId}", eventType, applicationId);
-            // 通知の失敗で本処理を巻き戻さないため、例外は飲み込む
         }
     }
 
@@ -139,7 +123,6 @@ public class EmailNotificationDispatcher : INotificationDispatcher
             }
             case EventType.Cancelled:
             {
-                // 関与済みステップ担当者 + TimeManager
                 var doneStepOrders = await _db.ApprovalStepLogs
                     .Where(l => l.ApplicationId == app.Id && l.IsCompleted)
                     .Select(l => l.AssigneeUserId)
@@ -167,59 +150,4 @@ public class EmailNotificationDispatcher : INotificationDispatcher
         return users.Where(u => u.Roles.HasFlag(UserRole.TimeManager))
             .Select(u => u.Email).ToList();
     }
-
-    private async Task<TemplateMaterial> ResolveTemplateAsync(
-        Guid tenantId, Guid? routeId, EventType eventType, CancellationToken ct)
-    {
-        if (routeId.HasValue)
-        {
-            var routeTemplate = await _db.EmailTemplates.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(
-                    t => t.TenantId == tenantId && t.RouteId == routeId.Value && t.EventType == eventType, ct);
-            if (routeTemplate is not null)
-            {
-                return new TemplateMaterial(routeTemplate.SubjectTemplate, routeTemplate.BodyTemplate, routeTemplate.IsHtml);
-            }
-        }
-
-        var tenantTemplate = await _db.EmailTemplates.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(
-                t => t.TenantId == tenantId && t.RouteId == null && t.EventType == eventType, ct);
-        if (tenantTemplate is not null)
-        {
-            return new TemplateMaterial(tenantTemplate.SubjectTemplate, tenantTemplate.BodyTemplate, tenantTemplate.IsHtml);
-        }
-
-        var fallback = DefaultTemplates.For(eventType);
-        return new TemplateMaterial(fallback.Subject, fallback.Body, IsHtml: false);
-    }
-
-    private static IReadOnlyDictionary<string, object?> BuildVariables(
-        EventType eventType,
-        AppEntity app,
-        LeaveApplication? leave,
-        User? applicant,
-        Tenant? tenant,
-        string? comment)
-    {
-        return new Dictionary<string, object?>
-        {
-            ["application_number"] = app.ApplicationNumber,
-            ["application_type"] = app.ApplicationType.ToString(),
-            ["applicant_name"] = applicant?.DisplayName ?? string.Empty,
-            ["applicant_email"] = applicant?.Email ?? string.Empty,
-            ["event"] = eventType.ToString(),
-            ["comment"] = comment ?? string.Empty,
-            ["current_step_order"] = app.CurrentStepOrder,
-            ["date_from"] = leave?.DateFrom.ToString("yyyy-MM-dd") ?? string.Empty,
-            ["date_to"] = leave?.DateTo.ToString("yyyy-MM-dd") ?? string.Empty,
-            ["time_from"] = leave?.TimeFrom?.ToString("HH:mm") ?? string.Empty,
-            ["time_to"] = leave?.TimeTo?.ToString("HH:mm") ?? string.Empty,
-            ["total_minutes"] = leave?.TotalMinutes ?? 0,
-            ["total_days"] = leave?.TotalDays ?? 0m,
-            ["tenant_name"] = tenant?.Name ?? string.Empty,
-        };
-    }
-
-    private record TemplateMaterial(string Subject, string Body, bool IsHtml);
 }

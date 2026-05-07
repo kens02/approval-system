@@ -80,8 +80,9 @@ public class EmailNotificationDispatcherTests
         ctx.CurrentUserId = ap.Id;
 
         var queue = new TestQueue();
+        var renderer = new EmailRenderer(db, new ScribanTemplateRenderer());
         var dispatcher = new EmailNotificationDispatcher(
-            db, queue, new ScribanTemplateRenderer(),
+            db, queue, renderer,
             NullLogger<EmailNotificationDispatcher>.Instance);
 
         return new Fixture(db, ctx, tenantId, ap.Id, approver.Id, decider.Id, tm.Id, app.Id, queue, dispatcher);

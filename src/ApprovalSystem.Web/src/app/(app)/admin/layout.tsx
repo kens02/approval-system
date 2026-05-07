@@ -8,6 +8,7 @@ const tabs = [
   { href: "/admin/users", label: "ユーザー" },
   { href: "/admin/routes", label: "決裁ルート" },
   { href: "/admin/email-templates", label: "メールテンプレート" },
+  { href: "/admin/email-logs", label: "メール送信ログ" },
   { href: "/admin/system-settings", label: "システム設定" },
 ];
 
