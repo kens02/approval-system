@@ -74,7 +74,8 @@ public class EmailQueueProcessor : BackgroundService
                 Status = result.Success ? EmailSendStatus.Success : EmailSendStatus.Failed,
                 ErrorMessage = result.Error,
             });
-            await db.SaveChangesAsync(ct);
+            // EmailLog の書込はシャットダウンに巻き込まれないよう CT は渡さない
+            await db.SaveChangesAsync();
         }
         catch (Exception ex)
         {
