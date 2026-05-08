@@ -1,6 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using ApprovalSystem.Api.Tenancy;
 using ApprovalSystem.Application.Abstractions;
+using ApprovalSystem.Application.Auth;
 using ApprovalSystem.Infrastructure.Applications;
 using ApprovalSystem.Infrastructure.Auth;
 using ApprovalSystem.Infrastructure.LeaveBalances;
@@ -55,6 +57,19 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30),
             RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                var store = context.HttpContext.RequestServices.GetRequiredService<IRevokedTokenStore>();
+                var jti = context.Principal?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+                if (jti is not null && store.IsRevoked(jti))
+                {
+                    context.Fail("Token has been revoked.");
+                }
+                return Task.CompletedTask;
+            }
         };
     });
 

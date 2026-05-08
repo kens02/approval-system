@@ -27,6 +27,7 @@ public class ApprovalDbContext : DbContext
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -41,6 +42,7 @@ public class ApprovalDbContext : DbContext
         ConfigureSystemSettings(b);
         ConfigureEmailTemplate(b);
         ConfigureEmailLog(b);
+        ConfigureRefreshToken(b);
 
         ApplyTenantQueryFilters(b);
         ApplyEnumToStringConversions(b);
@@ -211,6 +213,18 @@ public class ApprovalDbContext : DbContext
             e.Property(x => x.ErrorMessage).HasMaxLength(1000);
             e.HasIndex(x => new { x.TenantId, x.SentAt });
             e.HasIndex(x => new { x.Status, x.SentAt });
+        });
+    }
+
+    private static void ConfigureRefreshToken(ModelBuilder b)
+    {
+        b.Entity<RefreshToken>(e =>
+        {
+            e.ToTable("refresh_tokens");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => new { x.UserId, x.ExpiresAt });
         });
     }
 

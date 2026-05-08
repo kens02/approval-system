@@ -12,6 +12,8 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthProvider, LocalDbAuthProvider>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddSingleton<IRevokedTokenStore, RevokedTokenStore>();
         return services;
     }
 }
