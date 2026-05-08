@@ -20,6 +20,7 @@ export interface LoginUser {
 export interface LoginResponse {
   accessToken: string;
   expiresInSeconds: number;
+  refreshToken: string;
   user: LoginUser;
 }
 

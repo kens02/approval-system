@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { loginRequest } from "@/lib/api/auth";
+import { loginRequest, logoutRequest } from "@/lib/api/auth";
 import { LoginUser } from "@/lib/api/types";
 import { StoredAuth, tokenStorage } from "./tokenStorage";
 
@@ -10,7 +10,7 @@ interface AuthState {
   user: LoginUser | null;
   isReady: boolean;
   login: (email: string, password: string, tenantCode?: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -32,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const stored: StoredAuth = {
         accessToken: res.accessToken,
         expiresAt: Date.now() + res.expiresInSeconds * 1000,
+        refreshToken: res.refreshToken,
         user: res.user,
       };
       tokenStorage.write(stored);
@@ -40,7 +41,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    const stored = tokenStorage.read();
+    if (stored?.refreshToken) {
+      try {
+        await logoutRequest(stored.refreshToken);
+      } catch {
+        // ベストエフォート: API 失敗でもローカルは必ずクリアする
+      }
+    }
     tokenStorage.clear();
     setUser(null);
     router.push("/login");
