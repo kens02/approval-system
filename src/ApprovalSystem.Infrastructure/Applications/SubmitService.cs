@@ -70,6 +70,6 @@ public class SubmitService : ISubmitService
 
         await _db.SaveChangesAsync(ct);
         await _notifier.DispatchAsync(EventType.Submitted, app.Id, ct: ct);
-        return app.ApplicationNumber;
+        return app.ApplicationNumber!;
     }
 }

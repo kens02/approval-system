@@ -87,7 +87,7 @@ public class PrintService : IPrintService
             var name = applicants.TryGetValue(a.ApplicantUserId, out var u) ? u.DisplayName : "(unknown)";
             var dept = applicants.TryGetValue(a.ApplicantUserId, out var u2) ? u2.Department : null;
             return new PrintListRow(
-                a.ApplicationNumber, name, dept,
+                a.ApplicationNumber ?? string.Empty, name, dept,
                 leave?.DateFrom, leave?.DateTo,
                 leave?.TotalDays ?? 0m,
                 a.Status, a.SubmittedAt, a.DecidedAt);

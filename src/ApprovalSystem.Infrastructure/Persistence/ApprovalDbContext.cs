@@ -28,6 +28,7 @@ public class ApprovalDbContext : DbContext
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<TenantSequence> TenantSequences => Set<TenantSequence>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -43,6 +44,7 @@ public class ApprovalDbContext : DbContext
         ConfigureEmailTemplate(b);
         ConfigureEmailLog(b);
         ConfigureRefreshToken(b);
+        ConfigureTenantSequence(b);
 
         ApplyTenantQueryFilters(b);
         ApplyEnumToStringConversions(b);
@@ -134,7 +136,7 @@ public class ApprovalDbContext : DbContext
         {
             e.ToTable("applications");
             e.HasKey(x => x.Id);
-            e.Property(x => x.ApplicationNumber).HasMaxLength(15).IsRequired();
+            e.Property(x => x.ApplicationNumber).HasMaxLength(15);
             e.HasIndex(x => new { x.TenantId, x.ApplicationNumber }).IsUnique();
             e.HasIndex(x => new { x.TenantId, x.Status, x.CurrentStepOrder });
             e.HasIndex(x => new { x.TenantId, x.ApplicantUserId, x.SubmittedAt });
@@ -225,6 +227,16 @@ public class ApprovalDbContext : DbContext
             e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasIndex(x => new { x.UserId, x.ExpiresAt });
+        });
+    }
+
+    private static void ConfigureTenantSequence(ModelBuilder b)
+    {
+        b.Entity<TenantSequence>(e =>
+        {
+            e.ToTable("tenant_sequences");
+            e.HasKey(x => new { x.TenantId, x.YearMonth });
+            e.Property(x => x.YearMonth).HasMaxLength(7).IsRequired();
         });
     }
 
