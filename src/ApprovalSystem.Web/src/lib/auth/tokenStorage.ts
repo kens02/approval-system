@@ -7,6 +7,7 @@ const KEY = "approval-system.auth";
 export interface StoredAuth {
   accessToken: string;
   expiresAt: number; // unix epoch ms
+  refreshToken: string;
   user: LoginUser;
 }
 
