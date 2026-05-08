@@ -193,7 +193,7 @@ public class WorkflowServiceTests
         var newApp = await f.Db.Applications.IgnoreQueryFilters().FirstAsync(a => a.Id == result.NewApplicationId);
         Assert.Equal(ApplicationStatus.Draft, newApp.Status);
         Assert.Equal(f.InProgressAppId, newApp.ParentApplicationId);
-        Assert.Equal(string.Empty, newApp.ApplicationNumber);
+        Assert.Null(newApp.ApplicationNumber);
 
         var newLeave = await f.Db.LeaveApplications.IgnoreQueryFilters()
             .FirstAsync(l => l.ApplicationId == newApp.Id);

@@ -46,7 +46,7 @@ public class ApplicationService : IApplicationService
             ApplicationType = ApplicationType.LeaveAnnualPaid,
             Status = ApplicationStatus.Draft,
             CurrentStepOrder = 0,
-            ApplicationNumber = string.Empty,
+            ApplicationNumber = null,
         };
 
         var leave = new LeaveApplication
@@ -192,7 +192,7 @@ public class ApplicationService : IApplicationService
 
         return new ApplicationDetail(
             Id: app.Id,
-            ApplicationNumber: app.ApplicationNumber,
+            ApplicationNumber: app.ApplicationNumber ?? string.Empty,
             Status: app.Status,
             CurrentStepOrder: app.CurrentStepOrder,
             Applicant: new ApplicantSummary(applicant.Id, applicant.DisplayName, applicant.Email, applicant.Department),
@@ -250,7 +250,7 @@ public class ApplicationService : IApplicationService
                 leave.TimeFrom, leave.TimeTo, leave.TotalMinutes, leave.TotalDays);
             var name = applicants.TryGetValue(a.ApplicantUserId, out var u) ? u.DisplayName : "(unknown)";
             return new ApplicationListItem(
-                a.Id, a.ApplicationNumber, a.ApplicantUserId, name,
+                a.Id, a.ApplicationNumber ?? string.Empty, a.ApplicantUserId, name,
                 a.Status, a.CurrentStepOrder, leaveSummary, a.SubmittedAt);
         }).ToList();
 

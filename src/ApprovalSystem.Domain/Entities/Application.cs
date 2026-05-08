@@ -5,7 +5,7 @@ namespace ApprovalSystem.Domain.Entities;
 public class Application : EntityBase, ITenantOwned
 {
     public Guid TenantId { get; set; }
-    public string ApplicationNumber { get; set; } = string.Empty;
+    public string? ApplicationNumber { get; set; }
     public Guid ApplicantUserId { get; set; }
     public ApplicationType ApplicationType { get; set; } = ApplicationType.LeaveAnnualPaid;
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;

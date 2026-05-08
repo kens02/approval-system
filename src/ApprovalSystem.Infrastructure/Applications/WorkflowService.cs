@@ -87,7 +87,7 @@ public class WorkflowService : IWorkflowService
             Status = ApplicationStatus.Draft,
             CurrentStepOrder = 0,
             ParentApplicationId = app.Id,
-            ApplicationNumber = string.Empty,
+            ApplicationNumber = null,
         };
         _db.Applications.Add(newApp);
 
@@ -114,7 +114,7 @@ public class WorkflowService : IWorkflowService
 
         await _db.SaveChangesAsync(ct);
         await _notifier.DispatchAsync(EventType.Rejected, app.Id, comment, ct);
-        return new RejectResponse(newApp.Id, newApp.ApplicationNumber);
+        return new RejectResponse(newApp.Id, newApp.ApplicationNumber ?? string.Empty);
     }
 
     public async Task DecideAsync(Guid applicationId, string? comment, CancellationToken ct = default)

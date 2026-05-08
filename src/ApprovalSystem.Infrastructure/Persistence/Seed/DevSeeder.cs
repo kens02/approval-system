@@ -15,8 +15,11 @@ public static class DevSeeder
         var db = scope.ServiceProvider.GetRequiredService<ApprovalDbContext>();
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
-        // EnsureCreated は InMemory / 未マイグレーションDB 両方で動作
-        await db.Database.EnsureCreatedAsync();
+        // リレーショナル DB（MySQL）はマイグレーションを適用、InMemory はスキーマ生成のみ
+        if (db.Database.IsRelational())
+            await db.Database.MigrateAsync();
+        else
+            await db.Database.EnsureCreatedAsync();
 
         // 既にテナントがあればスキップ
         if (await db.Tenants.IgnoreQueryFilters().AnyAsync())

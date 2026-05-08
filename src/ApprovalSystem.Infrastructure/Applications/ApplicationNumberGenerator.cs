@@ -15,20 +15,42 @@ public class ApplicationNumberGenerator : IApplicationNumberGenerator
 
     public async Task<string> GenerateAsync(Guid tenantId, DateTime submittedAtUtc, CancellationToken ct = default)
     {
-        var prefix = $"{submittedAtUtc:yyyy-MM}-";
+        var yearMonth = submittedAtUtc.ToString("yyyy-MM");
 
-        // 当該テナント・当該年月の最大連番を取得（IgnoreQueryFilters で IsDeleted も含めて衝突を避ける）
-        var existingNumbers = await _db.Applications
-            .IgnoreQueryFilters()
-            .Where(a => a.TenantId == tenantId && a.ApplicationNumber.StartsWith(prefix))
-            .Select(a => a.ApplicationNumber)
-            .ToListAsync(ct);
+        int seq;
+        if (_db.Database.IsRelational())
+        {
+            // MySQL: INSERT ... ON DUPLICATE KEY UPDATE でアトミックにインクリメント。
+            // 単一ステートメントなので行ロック不要。並列提出でも衝突しない。
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO tenant_sequences (`TenantId`, `YearMonth`, `LastSeq`)
+                VALUES ({tenantId}, {yearMonth}, 1)
+                ON DUPLICATE KEY UPDATE `LastSeq` = `LastSeq` + 1
+                """, ct);
 
-        var max = existingNumbers
-            .Select(n => int.TryParse(n[prefix.Length..], out var v) ? v : 0)
-            .DefaultIfEmpty(0)
-            .Max();
+            seq = await _db.TenantSequences
+                .Where(s => s.TenantId == tenantId && s.YearMonth == yearMonth)
+                .Select(s => s.LastSeq)
+                .SingleAsync(ct);
+        }
+        else
+        {
+            // InMemory（開発・テスト用）: LINQ で既存最大値を取得してインクリメント。
+            // EF Core InMemory は生 SQL 非対応のためフォールバック。
+            var prefix = $"{yearMonth}-";
+            var existingNumbers = await _db.Applications
+                .IgnoreQueryFilters()
+                .Where(a => a.TenantId == tenantId && a.ApplicationNumber != null && a.ApplicationNumber.StartsWith(prefix))
+                .Select(a => a.ApplicationNumber)
+                .ToListAsync(ct);
 
-        return $"{prefix}{(max + 1):0000}";
+            seq = existingNumbers
+                .Select(n => n != null && int.TryParse(n[prefix.Length..], out var v) ? v : 0)
+                .DefaultIfEmpty(0)
+                .Max() + 1;
+        }
+
+        return $"{yearMonth}-{seq:0000}";
     }
 }
